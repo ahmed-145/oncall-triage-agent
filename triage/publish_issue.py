@@ -9,6 +9,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from triage.domain import CAUSES
+from triage.report_metadata import parse_report_metadata
 
 REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 INCIDENT = re.compile(r"[a-f0-9]{20}")
@@ -18,11 +19,8 @@ def issue_payload(report: Path) -> dict[str, str]:
     if not INCIDENT.fullmatch(report.stem) or report.suffix != ".md":
         raise ValueError("Expected a generated incident filename")
     document = report.read_text(encoding="utf-8")
-    match = re.search(r"^<!-- triage-eval (.+) -->$", document, re.MULTILINE)
-    if not match:
-        raise ValueError("Report is missing investigation metadata")
-    metadata = json.loads(match[1])
-    ranks = metadata.get("hypotheses") if isinstance(metadata, dict) else None
+    metadata = parse_report_metadata(document)
+    ranks = metadata.get("hypotheses")
     if not isinstance(ranks, list):
         raise TypeError("Report has invalid hypotheses")
     causes = []
@@ -33,7 +31,7 @@ def issue_payload(report: Path) -> dict[str, str]:
             raise ValueError("Report contains an unknown cause")
         causes.append(CAUSES[row[0]].title)
     summary = "\n".join(f"- {cause}" for cause in causes) or "- No supported hypothesis."
-    tied = isinstance(metadata, dict) and metadata.get("top_tied") is True
+    tied = metadata.get("top_tied") is True
     headline = "Leading hypotheses tied" if tied else (causes[0] if causes else "Investigation")
     return {
         "title": f"Incident {report.stem}: {headline}",

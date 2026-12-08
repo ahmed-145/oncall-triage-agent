@@ -2,9 +2,12 @@ import json
 import unittest
 from unittest.mock import patch
 
+import pytest
+
 from triage.domain import Evidence, rank
 from triage.engine import investigate, model_rank
 from triage.evaluate import FIXTURES, run_case
+from triage.live_eval import parse_live_report
 
 
 class EngineTests(unittest.TestCase):
@@ -88,6 +91,31 @@ class EngineTests(unittest.TestCase):
         evidence = [Evidence("loki", "", "", detail="TimeoutError", error=True)]
         result = investigate("unknown", lambda: evidence)
         self.assertIn('loki: "TimeoutError"', result["report"])
+
+
+@pytest.mark.parametrize("label", [
+    "before --> after",
+    "<script>alert(1)</script>",
+    "first\nsecond\t\x00\x7f",
+    "x" * 117 + "-->",
+    "literal &lt; &amp; &amp;lt; and actual <",
+], ids=["comment-close", "html", "controls", "120-character-limit", "entities"])
+def test_hostile_alert_label_round_trips_through_report_footer(label):
+    trigger = Evidence("alertmanager", "2026-01-01T00:05:00Z", "", detail=label)
+    log = Evidence("loki", "", "", detail=f"log: {label}")
+    state = investigate("hostile-label", lambda: [trigger, log], alert_name=label)
+    document = state["report"]
+    assert document.count("<!-- triage-eval") == 1
+    assert document.count("-->") == 1
+    assert "<script>" not in document
+    assert not any(ord(char) < 32 and char != "\n" or ord(char) == 127 for char in document)
+    parsed = parse_live_report(document, "report.md")
+    fields = (
+        "hypotheses", "top_tied", "recency_unverified", "model_status",
+        "tokens", "tool_calls", "alert_name", "alert_to_report_ms",
+    )
+    assert parsed == json.loads(json.dumps({key: state.get(key) for key in fields}))
+    assert parsed["alert_name"] == label
 
 
 if __name__ == "__main__":

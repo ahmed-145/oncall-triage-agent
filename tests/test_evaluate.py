@@ -1,6 +1,11 @@
+import time
+
+import pytest
+
 from triage.domain import Evidence
 from triage.engine import State, investigate
 from triage.evaluate import calibration, measurement, score
+from triage.live_eval import REPORT_PARSE_ATTEMPTS, wait_for_report
 
 
 def test_scoring_counts_top_one_top_three_and_confident_errors():
@@ -65,3 +70,44 @@ def test_confident_wrong_counts_a_unique_incorrect_prediction():
                         "tokens": 0, "recency_unverified": ["bad-deploy"]}, 1.0),
     ]
     assert score(rows).split(" | ")[:3] == ["0%", "0%", "100%"]
+
+
+@pytest.mark.parametrize("broken", [
+    '<!-- triage-eval {"alert_name":"before --> after"} -->',
+    '<!-- triage-eval {"alert_name":',
+    '<!-- triage-eval {"alert_name": 42} -->',
+    '<!-- triage-eval [] -->',
+    '<!-- triage-eval {} -->\n<!-- triage-eval {} -->',
+    '# Incident report\n',
+])
+def test_live_eval_rejects_persistently_corrupted_footer(monkeypatch, broken):
+    filename = "0123456789abcdef0123.md"
+    reads = []
+
+    def read_report(*args):
+        reads.append(args[-1])
+        return broken
+
+    monkeypatch.setattr("triage.live_eval.reports", lambda: {filename})
+    monkeypatch.setattr("triage.live_eval.kubectl", read_report)
+    monkeypatch.setattr("triage.live_eval.time.sleep", lambda _: None)
+    with pytest.raises(ValueError, match=rf"{filename}: .*triage-eval"):
+        wait_for_report(set(), time.monotonic(), 1, "ShopRestarting")
+    assert reads == [f"/reports/{filename}"] * REPORT_PARSE_ATTEMPTS
+
+
+def test_live_eval_retries_a_report_until_the_footer_is_complete(monkeypatch):
+    filename = "0123456789abcdef0123.md"
+    footer = ('<!-- triage-eval {"alert_name":"ShopRestarting","model_status":"disabled",'
+              '"tokens":0,"hypotheses":[["oom",0.9]]} -->')
+    snapshots = iter([footer[:25], footer])
+    monkeypatch.setattr("triage.live_eval.reports", lambda: {filename})
+    monkeypatch.setattr("triage.live_eval.kubectl", lambda *args: next(snapshots))
+    monkeypatch.setattr("triage.live_eval.time.sleep", lambda _: None)
+    seen: set[str] = set()
+
+    state, _, report = wait_for_report(seen, time.monotonic(), 1, "ShopRestarting")
+
+    assert report == filename
+    assert state["hypotheses"] == [["oom", 0.9]]
+    assert seen == {filename}

@@ -10,6 +10,9 @@ from triage.captures import write_capture
 from triage.domain import CAUSES
 from triage.engine import State
 from triage.evaluate import TABLE, calibration, score, top_prediction
+from triage.report_metadata import parse_report_metadata
+
+REPORT_PARSE_ATTEMPTS = 3
 
 KUBECTL = ["kubectl", "--context", "kind-oncall", "-n", "oncall"]
 ALERTS = {
@@ -38,17 +41,43 @@ def reports() -> set[str]:
     return {name for name in names if re.fullmatch(r"[a-f0-9]{20}\.md", name)}
 
 
+def parse_live_report(document: str, filename: str) -> State:
+    try:
+        metadata = parse_report_metadata(document)
+        ranks = metadata.get("hypotheses")
+        tokens = metadata.get("tokens")
+        if (not isinstance(metadata.get("alert_name"), str)
+                or not isinstance(metadata.get("model_status"), str)
+                or type(tokens) is not int
+                or not isinstance(ranks, list)
+                or any(not isinstance(row, list) or len(row) != 2
+                       or not isinstance(row[0], str) or row[0] not in CAUSES
+                       or type(row[1]) not in (int, float) or not 0 <= row[1] <= 1
+                       for row in ranks)):
+            raise ValueError("invalid investigation fields in triage-eval footer")
+        return cast(State, metadata)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{filename}: {exc}") from exc
+
+
 def wait_for_report(previous: set[str], started: float, timeout: int,
                     alert: str) -> tuple[State, float, str | None]:
+    parse_failures: dict[str, int] = {}
     while time.monotonic() - started < timeout:
         fresh = sorted(reports() - previous)
         for name in fresh:
-            previous.add(name)
             doc = kubectl("exec", "deployment/triage", "--", "cat", f"/reports/{name}")
-            if match := re.search(r"^<!-- triage-eval (.+) -->$", doc, re.MULTILINE):
-                state = cast(State, json.loads(match[1]))
-                if state.get("alert_name") == alert:
-                    return state, (time.monotonic() - started) * 1000, name
+            try:
+                state = parse_live_report(doc, name)
+            except ValueError:
+                parse_failures[name] = parse_failures.get(name, 0) + 1
+                if parse_failures[name] >= REPORT_PARSE_ATTEMPTS:
+                    raise
+                continue
+            previous.add(name)
+            parse_failures.pop(name, None)
+            if state.get("alert_name") == alert:
+                return state, (time.monotonic() - started) * 1000, name
         time.sleep(2)
     return {"hypotheses": [], "model_status": "no report", "tokens": 0}, timeout * 1000, None
 

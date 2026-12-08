@@ -11,6 +11,7 @@ from typing import TypedDict, cast
 from urllib.request import Request, urlopen
 
 from triage.domain import CAUSES, CONFIDENT_THRESHOLD, RUNBOOKS, Evidence, Ranking, rank
+from triage.report_metadata import FOOTER_PREFIX, FOOTER_SUFFIX, literal
 
 LOGGER = logging.getLogger('uvicorn.error.triage')
 
@@ -75,10 +76,6 @@ def model_rank(evidence: list[Evidence], baseline: list[tuple[str, float]]) -> t
 
 
 def render(state: State) -> str:
-    def literal(value: str) -> str:
-        return json.dumps(value, ensure_ascii=True).replace("<", r"\u003c").replace(
-            ">", r"\u003e").replace("`", r"\u0060")
-
     hypotheses = state["hypotheses"]
     evidence = state["evidence"]
     tied = state.get("top_tied", False)
@@ -116,8 +113,7 @@ def render(state: State) -> str:
     lines += ["- External dependencies and production systems.", "",
               f"Model status: {state['model_status']}", ""]
     metadata = {key: state.get(key) for key in ("hypotheses", "top_tied", "recency_unverified", "model_status", "tokens", "tool_calls", "alert_name", "alert_to_report_ms")}
-    safe_metadata = json.dumps(metadata).replace("<", r"<").replace(">", r">")
-    lines += [f"<!-- triage-eval {safe_metadata} -->", ""]
+    lines += [f"{FOOTER_PREFIX}{literal(metadata)}{FOOTER_SUFFIX}", ""]
     return "\n".join(lines)
 
 
