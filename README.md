@@ -51,6 +51,11 @@ python3 -m pip install -r requirements-dev.txt
 make check
 ```
 
+The webhook suite skips locally only when the environment denies socket-pair
+I/O required by Starlette’s `TestClient`. GitHub Actions fails if it encounters
+that restriction. The capture run executed the whole suite (26 passed, zero
+skipped).
+
 Set `WEBHOOK_TOKEN` before starting the FastAPI service outside the provided
 demo deployment. Startup fails if the token is missing or blank.
 
@@ -114,7 +119,7 @@ top-1 accuracy.
 
 The historical kind and Ollama runs below used the original scorer. Run
 `make eval EVAL_ARGS='--measure'` to measure live calibration with the current
-scoring. No live results with the new scorer are recorded here.
+scoring. The recorded OOM run below used the current scorer.
 
 **Historical live kind results** from one isolated cluster per fault. Rules ranked the expected cause first in all eight cases. Top-3 was 8/8, confident-and-wrong was 0/8, and each investigation used five tools and zero model tokens. [Full evaluation logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/45789046156).
 
@@ -181,9 +186,23 @@ Hybrid matched rules-only accuracy and took longer from alert to report. Model-o
 
 ## Capture and replay live evidence
 
+The repository includes [a real OOM capture](fixtures/captured/oom.json) from a
+GitHub Actions kind run on 8 December 2026 at 03:01 UTC. It contains 112
+evidence records. The live run and offline replay both ranked `oom` first
+with a score of 0.897235. The live alert-to-report time was 1.743 s.
+Reproduce the ranking without a cluster:
+
 ```bash
-make eval EVAL_ARGS='--record fixtures/captured'
-python3 -m triage.evaluate --mode rules --fixtures fixtures/captured --measure
+python3 -m triage.evaluate --mode rules --fixtures fixtures/captured/oom.json --measure
+```
+
+[Capture run and CI logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/47975133444).
+
+To record and replay a complete eight-fault set in a separate directory:
+
+```bash
+make eval EVAL_ARGS='--record reports/captures'
+python3 -m triage.evaluate --mode rules --fixtures reports/captures --measure
 ```
 
 Recording saves the alert and ordered evidence from each report in a versioned
@@ -199,8 +218,7 @@ fixtures. The overlap tie and missing-signal abstention are deliberate edge
 cases and remain in that set.
 
 Recording is opt-in on the kind evaluation deployment. Bundles contain raw
-alerts and evidence. Review them before publishing. No new live benchmark or
-captured set has been verified in this checkout.
+alerts and evidence. Review them before publishing.
 
 ## What I would do next
 
