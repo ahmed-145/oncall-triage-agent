@@ -2,6 +2,13 @@
 
 A Kubernetes incident triage demo. Alertmanager sends alerts to a FastAPI service that collects read-only evidence, ranks likely causes, and writes a Markdown report with a proposed command and rollback for human review.
 
+**Rules are the default.** In the paired CPU benchmark, the 7B model's cold
+request hit the client's **15-second timeout**. On eight captured alerts,
+warm 7B hybrid replay took **7.62 s p95**, versus **0.36 ms** for rules,
+with the same top-1 result. The 0.5B hybrid also matched rules and added a
+median of about **600 ms**. These are warm offline timings. Production
+tail latency remains unmeasured. [Benchmark and limits](#paired-05b-and-7b-comparison)
+
 ```mermaid
 flowchart LR
   Traffic --> Shop
@@ -157,6 +164,46 @@ The benchmark ran each of the eight faults in its own kind cluster for each mode
 | hybrid | 8/8 | 8/8 | 0/8 | 34.0 s | 3.63 s | 1356 | 8/8 |
 
 Hybrid matched rules-only accuracy and took longer from alert to report. Model-only missed the top cause on seven of eight faults.
+
+### Paired 0.5B and 7B comparison
+
+The same scorer at `ba5868d` replayed ten authored fixtures and the same eight
+evidence bundles captured in one kind run per fault. Each mode used those
+same inputs without recollecting evidence. Both models ran locally in Ollama
+0.12.11 on one standard 4-vCPU GitHub Actions runner with CPU inference.
+The tables measure offline investigation time and total input plus output
+tokens per row. They exclude cluster detection, downloads, and a separate
+warm-up attempt. With eight or ten samples, the nearest-rank p95 is the
+slowest case. [Run, per-case results, and capture artifacts](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/48137428513).
+
+| Suite | Mode | Model | Top-1 | Top-3 | p50 (ms) | p95 (ms) | Tokens | API cost |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Authored | rules | — | 8/10 | 9/10 | 0.05 | 0.11 | 0 | $0.00 |
+| Authored | model | `qwen2.5:0.5b` | 2/10 | 4/10 | 549.95 | 719.03 | 1,600 | $0.00 |
+| Authored | hybrid | `qwen2.5:0.5b` | 8/10 | 9/10 | 600.18 | 658.99 | 1,684 | $0.00 |
+| Authored | model | `qwen2.5:7b-instruct-q4_K_M` | 8/10 | 8/10 | 3870.63 | 5390.42 | 1,581 | $0.00 |
+| Authored | hybrid | `qwen2.5:7b-instruct-q4_K_M` | 8/10 | 9/10 | 4704.65 | 7193.48 | 1,668 | $0.00 |
+| Captured live | rules | — | 7/8 | 8/8 | 0.30 | 0.36 | 0 | $0.00 |
+| Captured live | model | `qwen2.5:0.5b` | 1/8 | 3/8 | 584.86 | 633.36 | 1,283 | $0.00 |
+| Captured live | hybrid | `qwen2.5:0.5b` | 7/8 | 8/8 | 601.19 | 698.97 | 1,369 | $0.00 |
+| Captured live | model | `qwen2.5:7b-instruct-q4_K_M` | 8/8 | 8/8 | 3868.28 | 5491.61 | 1,276 | $0.00 |
+| Captured live | hybrid | `qwen2.5:7b-instruct-q4_K_M` | 7/8 | 8/8 | 4884.94 | 7618.07 | 1,372 | $0.00 |
+
+The 7B model alone correctly ranked one more captured fault than rules,
+`bad-deploy`. Rules tied it with `cpu-throttle` and abstained. One of eight
+alerts is 12.5 percentage points, so the difference is a single observation.
+Hybrid preserved that tie at both model sizes, so its top-1 score matched rules. On authored
+fixtures the 7B model matched rules at top-1 and had one fewer top-3 hit.
+Its separate cold warm-up reached the current 15-second client timeout.
+All measured model requests after warm-up succeeded. Model-only rankings
+carry the existing 0.50 confidence and do not clear the command recommendation
+threshold. This run supports keeping rules as the default and testing a
+separate model second opinion for ambiguous cases on a larger held-out set.
+
+There were no paid inference API calls. Runtime overhead is visible in the
+latency columns, while energy and production hosting costs were not measured.
+The suites cover ten authored fixtures and one capture per fault in a
+single-namespace, single-node kind deployment.
 
 ## Decisions and limits
 
