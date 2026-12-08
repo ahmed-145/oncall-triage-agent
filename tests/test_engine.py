@@ -21,7 +21,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(report["hypotheses"], [("oom", 0.90)])
         self.assertEqual(report["model_status"], "unavailable")
         self.assertIn("awaiting human approval", report["report"])
-        self.assertIn("Rollback:", report["report"])
+        self.assertNotIn("Rollback:", report["report"])
 
     def test_untrusted_log_and_model_output_cannot_select_unobserved_action(self):
         evidence = [
@@ -112,7 +112,7 @@ def test_hostile_alert_label_round_trips_through_report_footer(label):
     parsed = parse_live_report(document, "report.md")
     fields = (
         "hypotheses", "top_tied", "recency_unverified", "model_status",
-        "tokens", "tool_calls", "alert_name", "alert_to_report_ms",
+        "tokens", "tool_calls", "alert_name", "alert_to_report_ms", "decision",
     )
     assert parsed == json.loads(json.dumps({key: state.get(key) for key in fields}))
     assert parsed["alert_name"] == label

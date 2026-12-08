@@ -161,8 +161,8 @@ Hybrid matched rules-only accuracy and took longer from alert to report. Model-o
 ## Decisions and limits
 
 - The [triage role](ops/rbac.yaml) permits reading pods, events, and ReplicaSets in the demo namespace. Evidence collection uses fixed PromQL, LogQL, and Kubernetes queries. The [MCP server](triage/mcp_server.py) exposes the same five tools over stdio.
-- The model receives allowlisted structured signals and candidate IDs. External logs and alert labels stay in the report. Hybrid mode only reorders candidates already supported by the rules, and all proposed commands come from a fixed catalogue. Approval happens outside the agent by reviewing the report before running a command.
-- Reports use an ephemeral volume in the agent pod. Run `make export-reports` to copy them to local `reports/` before replacing the pod. Credentials and the monitoring configuration are for the local demo.
+- The model receives allowlisted structured signals and candidate IDs. External logs and alert labels stay in the report. Hybrid mode only reorders candidates already supported by the rules, and all proposed commands come from a fixed catalogue. The live LangGraph workflow abstains on tied, missing, or below-threshold evidence. Otherwise it writes a command-free report and pauses at an approval interrupt. Send `POST /incidents/{id}/approve` or `POST /incidents/{id}/reject` with the webhook Bearer token and JSON such as `{"approver":"on-call operator"}`. Approval releases the fixed command for manual use. Rejection writes the decision, supplied approver label, and UTC timestamp and keeps the report command-free. The shared token authorizes the request. The label is self-reported. The agent never executes a command.
+- Reports and SQLite checkpoints share `REPORT_DIR`. They survive a process or container restart on the same volume. The demo pod uses an ephemeral volume, so replacing the pod or invoking a different serverless instance can lose access to the checkpoint. Run `make export-reports` to copy them to local `reports/` before replacing the pod. Credentials and the monitoring configuration are for the local demo.
 - Alerts and evidence can overlap while the system recovers. Equal leading scores produce an explicit tie and withhold a command. The demo covers one namespace and one kind node.
 
 ## Design tradeoffs
@@ -181,8 +181,8 @@ Hybrid matched rules-only accuracy and took longer from alert to report. Model-o
   deliveries reuse the completed report. Concurrent deliveries can still
   duplicate evidence collection before one report wins.
 - Injection-to-observation includes detection and report polling.
-  Alert-to-report starts at the alert timestamp. The linear LangGraph workflow
-  and MCP server demonstrate their integration points.
+  Alert-to-report starts at the alert timestamp. LangGraph checkpoints the approval interrupt. Sequential replay and graph
+  preview use the same command-free report without waiting for a decision.
 
 ## Capture and replay live evidence
 
