@@ -1,0 +1,926 @@
+{
+  "schema_version": 1,
+  "alert": {
+    "status": "firing",
+    "startsAt": "2026-12-08T03:01:36.53Z",
+    "fingerprint": "b31b633ecb81127b",
+    "labels": {
+      "alertname": "ShopRestarting",
+      "container": "shop",
+      "instance": "kube-state:8080",
+      "job": "kube-state",
+      "namespace": "oncall",
+      "pod": "shop-549b87894c-744bc",
+      "reason": "OOMKilled",
+      "uid": "2dccdb11-429a-438e-99a6-bce52519170f"
+    },
+    "annotations": {},
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "http://prometheus-9f47cc9d6-s9kvg:9090/graph?g0.expr=max_over_time%28kube_pod_container_status_last_terminated_reason%7Bcontainer%3D%22shop%22%2Cnamespace%3D%22oncall%22%2Creason%3D%22OOMKilled%22%7D%5B30s%5D%29+%3D%3D+1+or+kube_pod_container_status_waiting_reason%7Bcontainer%3D%22shop%22%2Cnamespace%3D%22oncall%22%2Creason%3D%22CrashLoopBackOff%22%7D+%3D%3D+1&g0.tab=1"
+  },
+  "evidence": [
+    {
+      "source": "alertmanager",
+      "timestamp": "2026-12-08T03:01:36.53Z",
+      "link": "",
+      "signals": [],
+      "detail": "ShopRestarting",
+      "error": false
+    },
+    {
+      "source": "prometheus",
+      "timestamp": "2026-12-08T03:01:38.180417+00:00",
+      "link": "http://prometheus:9090/api/v1/query?query=increase%28shop_fault_events_total%7Bsignal%3D%22release_errors%22%7D%5B2m%5D%29+%3E+0&time=2026-12-08T03%3A01%3A38.180417%2B00%3A00",
+      "signals": [],
+      "detail": "release_errors",
+      "error": false
+    },
+    {
+      "source": "prometheus",
+      "timestamp": "2026-12-08T03:01:38.180417+00:00",
+      "link": "http://prometheus:9090/api/v1/query?query=increase%28shop_fault_events_total%7Bsignal%3D%22slow_queries%22%7D%5B2m%5D%29+%3E+0&time=2026-12-08T03%3A01%3A38.180417%2B00%3A00",
+      "signals": [],
+      "detail": "slow_queries",
+      "error": false
+    },
+    {
+      "source": "prometheus",
+      "timestamp": "2026-12-08T03:01:38.180417+00:00",
+      "link": "http://prometheus:9090/api/v1/query?query=increase%28shop_fault_events_total%7Bsignal%3D%22pool_full%22%7D%5B2m%5D%29+%3E+0&time=2026-12-08T03%3A01%3A38.180417%2B00%3A00",
+      "signals": [],
+      "detail": "pool_full",
+      "error": false
+    },
+    {
+      "source": "prometheus",
+      "timestamp": "2026-12-08T03:01:38.180417+00:00",
+      "link": "http://prometheus:9090/api/v1/query?query=increase%28shop_fault_events_total%7Bsignal%3D%22redis_errors%22%7D%5B2m%5D%29+%3E+0&time=2026-12-08T03%3A01%3A38.180417%2B00%3A00",
+      "signals": [],
+      "detail": "redis_errors",
+      "error": false
+    },
+    {
+      "source": "prometheus",
+      "timestamp": "2026-12-08T03:01:38.180417+00:00",
+      "link": "http://prometheus:9090/api/v1/query?query=increase%28shop_fault_events_total%7Bsignal%3D%22upstream_timeouts%22%7D%5B2m%5D%29+%3E+0&time=2026-12-08T03%3A01%3A38.180417%2B00%3A00",
+      "signals": [],
+      "detail": "upstream_timeouts",
+      "error": false
+    },
+    {
+      "source": "prometheus",
+      "timestamp": "2026-12-08T03:01:38.180417+00:00",
+      "link": "http://prometheus:9090/api/v1/query?query=rate%28container_cpu_cfs_throttled_periods_total%7Bnamespace%3D%22oncall%22%2Ccontainer%3D%22shop%22%7D%5B30s%5D%29+%2F+rate%28container_cpu_cfs_periods_total%7Bnamespace%3D%22oncall%22%2Ccontainer%3D%22shop%22%7D%5B30s%5D%29+%3E+0.5&time=2026-12-08T03%3A01%3A38.180417%2B00%3A00",
+      "signals": [],
+      "detail": "cpu_throttling",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:30.044568+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.835878+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.627331+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.418514+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.209002+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.999985+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.791060+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.581666+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.372665+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.163932+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:27.954786+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:27.745582+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "{\"event\": \"request\", \"route\": \"/orders\", \"status\": 200, \"duration_ms\": 2}\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:30.377485+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     Finished server process [1]\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:30.377130+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     Application shutdown complete.\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:30.376061+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     Waiting for application shutdown.\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:30.275351+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     Shutting down\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:30.044668+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40430 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.836183+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40416 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.627427+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40406 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.418655+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40392 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.209766+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40378 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:29.000133+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40372 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.791779+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40370 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.581751+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40366 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.372779+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40352 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:28.164025+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40338 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:27.954999+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40336 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:27.745704+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40324 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:27.536882+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.14:40320 - \"POST /orders HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "loki",
+      "timestamp": "2026-12-08T03:01:30.191297+00:00",
+      "link": "http://loki:3100/loki/api/v1/query_range?query=%7Bapp%3D%22shop%22%7D&start=1796698778184128183&limit=30",
+      "signals": [],
+      "detail": "INFO:     10.244.0.1:39640 - \"GET /healthz HTTP/1.1\" 200 OK\n",
+      "error": false
+    },
+    {
+      "source": "pods",
+      "timestamp": "2026-12-08T03:01:31Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/pods?labelSelector=app%3Dshop",
+      "signals": [
+        "oom_killed"
+      ],
+      "detail": "shop-549b87894c-744bc",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/alertmanager-6c585487bf-2dm52 to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"prom/alertmanager:v0.28.1\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:29Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"prom/alertmanager:v0.28.1\" in 1.604s (6.763s including waiting). Image size: 35015543 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:29Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: alertmanager",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:29Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container alertmanager",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/alloy-744964b787-cwrk6 to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"grafana/alloy:v1.10.2\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:34Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"grafana/alloy:v1.10.2\" in 3.357s (11.644s including waiting). Image size: 143305355 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:34Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: alloy",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:34Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container alloy",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/grafana-675f559dc8-kf9vh to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"grafana/grafana:12.1.1\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:40Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"grafana/grafana:12.1.1\" in 6.131s (17.735s including waiting). Image size: 201615524 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:41Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: grafana",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:41Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container grafana",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/kube-state-fcb9c766d-w9j7t to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:43Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0\" in 2.371s (20.105s including waiting). Image size: 15293353 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:43Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: kube-state",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:43Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container kube-state",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/loki-5d9648d44b-qs9ds to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"grafana/loki:3.5.3\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:24Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"grafana/loki:3.5.3\" in 1.969s (1.969s including waiting). Image size: 39217838 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:24Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: loki",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:24Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container loki",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/postgres-cb7468955-dc62m to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"postgres:17-alpine\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:28Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"postgres:17-alpine\" in 3.444s (5.406s including waiting). Image size: 117384993 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:28Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: postgres",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:28Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container postgres",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/prometheus-9f47cc9d6-s9kvg to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"prom/prometheus:v3.5.0\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:46Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"prom/prometheus:v3.5.0\" in 3.297s (23.348s including waiting). Image size: 123797512 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:46Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: prometheus",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:46Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container prometheus",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/redis-7496fdbd95-2bqgz to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"redis:7-alpine\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:31Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"redis:7-alpine\" in 1.555s (8.315s including waiting). Image size: 16432706 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:31Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: redis",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:31Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container redis",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:15Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/shop-549b87894c-744bc to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:32Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Container image \"oncall-demo:local\" already present on machine",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:32Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: shop",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:32Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container shop",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:34Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Readiness probe failed: Get \"http://10.244.0.18:8000/healthz\": dial tcp 10.244.0.18:8000: connect: connection refused",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/shop-97b64c4d5-ff66f to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Container image \"oncall-demo:local\" already present on machine",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: shop",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container shop",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:24Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Readiness probe failed: Get \"http://10.244.0.13:8000/healthz\": dial tcp 10.244.0.13:8000: connect: connection refused",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:30Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Stopping container shop",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/traffic-85d7d79d7d-k7gwr to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Pulling image \"curlimages/curl:8.14.1\"",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:48Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully pulled image \"curlimages/curl:8.14.1\" in 1.533s (24.733s including waiting). Image size: 9834279 bytes.",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:48Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: traffic",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:48Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container traffic",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:02Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/triage-69689b48d8-skf4l to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:02Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Container image \"oncall-demo:local\" already present on machine",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:02Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: triage",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:03Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container triage",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:04Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Readiness probe failed: Get \"http://10.244.0.17:8000/healthz\": dial tcp 10.244.0.17:8000: connect: connection refused",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/triage-7c79b56cfb-5r5cd to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Container image \"oncall-demo:local\" already present on machine",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: triage",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container triage",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:14Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Readiness probe failed: Get \"http://10.244.0.15:8000/healthz\": dial tcp 10.244.0.15:8000: connect: connection refused",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:01:14Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Stopping container triage",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Successfully assigned oncall/worker-7cd95b8c4c-s8q6q to oncall-control-plane",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Container image \"oncall-demo:local\" already present on machine",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Created container: worker",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:23Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Started container worker",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-08T03:00:24Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [],
+      "detail": "Readiness probe failed: Get \"http://10.244.0.16:8000/healthz\": dial tcp 10.244.0.16:8000: connect: connection refused",
+      "error": false
+    },
+    {
+      "source": "deploys",
+      "timestamp": "2026-12-08T03:01:14Z",
+      "link": "https://kubernetes.default.svc/apis/apps/v1/namespaces/oncall/replicasets?labelSelector=app%3Dshop",
+      "signals": [],
+      "detail": "shop-549b87894c revision 2",
+      "error": false
+    },
+    {
+      "source": "deploys",
+      "timestamp": "2026-12-08T03:00:22Z",
+      "link": "https://kubernetes.default.svc/apis/apps/v1/namespaces/oncall/replicasets?labelSelector=app%3Dshop",
+      "signals": [],
+      "detail": "shop-97b64c4d5 revision 1",
+      "error": false
+    }
+  ],
+  "report_path": "/reports/7015e448361a68b43af6.md",
+  "recorded_at": "2026-12-08T03:01:38.274583+00:00",
+  "alert_to_report_ms": 1743.19,
+  "id": "oom",
+  "expected": "oom"
+}

@@ -33,8 +33,10 @@ def issue_payload(report: Path) -> dict[str, str]:
             raise ValueError("Report contains an unknown cause")
         causes.append(CAUSES[row[0]].title)
     summary = "\n".join(f"- {cause}" for cause in causes) or "- No supported hypothesis."
+    tied = isinstance(metadata, dict) and metadata.get("top_tied") is True
+    headline = "Leading hypotheses tied" if tied else (causes[0] if causes else "Investigation")
     return {
-        "title": f"Incident {report.stem}: {causes[0] if causes else 'Investigation'}",
+        "title": f"Incident {report.stem}: {headline}",
         "body": (f"Incident ID: `{report.stem}`\n\n## Ranked causes\n\n{summary}"
                  "\n\nReview the local incident report before taking action.\n"),
     }

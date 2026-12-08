@@ -6,14 +6,17 @@ import tempfile
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
+from triage.captures import write_capture
 from triage.domain import Evidence
 from triage.engine import investigate
 from triage.evaluate import FIXTURES, run_case
@@ -36,6 +39,8 @@ INVESTIGATIONS = Counter("triage_investigations_total", "Reports by model status
 
 
 class Alert(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     status: Literal["firing", "resolved"]
     startsAt: str = Field(max_length=64)
     fingerprint: str = Field(max_length=128)
@@ -151,6 +156,8 @@ def index() -> str:
     return LANDING.replace("{{DEMO}}", demo)
 
 
+
+
 @app.get("/demo/{case_id}")
 def demo(case_id: str) -> dict:
     if os.getenv("PUBLIC_DEMO") != "1" or case_id not in DEMO_CASES:
@@ -163,6 +170,7 @@ def demo(case_id: str) -> dict:
         "source": "replay",
         "expected": expected,
         "hypotheses": state["hypotheses"],
+        "recency_unverified": state["recency_unverified"],
         "latency_ms": round(elapsed, 3),
         "model_tokens": state["tokens"],
     }
@@ -209,6 +217,15 @@ def webhook(notification: Notification, request: Request,
                 DURATION.observe(time.monotonic() - started)
                 TOKENS.inc(state["tokens"])
                 INVESTIGATIONS.labels(state["model_status"]).inc()
+                if os.getenv("CAPTURE_EVIDENCE") == "1":
+                    write_capture(target.with_suffix(".evidence.json"), {
+                        "schema_version": 1,
+                        "alert": alert.model_dump(),
+                        "evidence": [asdict(entry) for entry in state["evidence"]],
+                        "report_path": str(target),
+                        "recorded_at": datetime.now(UTC).isoformat(),
+                        "alert_to_report_ms": state.get("alert_to_report_ms"),
+                    })
             finally:
                 temporary.unlink()
         generated.append(target.name)

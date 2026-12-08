@@ -1,3 +1,5 @@
+import os
+import socket
 from unittest.mock import patch
 
 import pytest
@@ -12,6 +14,20 @@ PAYLOAD = {"alerts": [{
     "fingerprint": "demo",
     "labels": {"alertname": "ShopRestarting"},
 }]}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def require_testclient_socketpair():
+    try:
+        sender, receiver = socket.socketpair()
+        with sender, receiver:
+            sender.sendall(b"\x00")
+            receiver.recv(1)
+    except PermissionError:
+        reason = "Starlette TestClient needs socketpair I/O, which this environment denies"
+        if os.getenv("GITHUB_ACTIONS") == "true":
+            pytest.fail(reason)
+        pytest.skip(reason)
 
 
 def test_webhook_auth_graph_and_report(tmp_path, monkeypatch):
@@ -61,6 +77,7 @@ def test_public_health_and_fixture_demo(monkeypatch):
             assert result.status_code == 200
             assert result.json()["hypotheses"][0][0] == expected
             assert result.json()["model_tokens"] == 0
+            assert result.json()["recency_unverified"] == [expected]
         assert client.get("/demo/unknown").status_code == 404
 
 

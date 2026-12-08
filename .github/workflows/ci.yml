@@ -21,6 +21,7 @@ jobs:
       - run: make check
       - run: make replay
       - run: python -m triage.evaluate --graph --mode rules
+      - run: python -m triage.evaluate --mode rules --fixtures fixtures/captured/oom.json
       - run: kubectl kustomize ops > /tmp/oncall-manifests.yaml
   oom-smoke:
     runs-on: ubuntu-latest
@@ -37,7 +38,14 @@ jobs:
             kubectl -n oncall rollout status "deployment/$component" --timeout=120s
           done
           sleep 15
-      - run: make eval EVAL_ARGS='--fault oom --timeout 90 --require-top1'
+      - run: make eval EVAL_ARGS='--fault oom --timeout 90 --require-top1 --record reports/captures'
+      - name: Replay captured OOM evidence
+        run: python3 -m triage.evaluate --mode rules --fixtures reports/captures/oom.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oom-evidence
+          path: reports/captures/oom.json
+          if-no-files-found: error
       - name: Verify report export
         run: |
           make export-reports

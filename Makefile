@@ -7,7 +7,7 @@ demo: cluster
 	kind load docker-image oncall-demo:local --name oncall
 	kubectl --context kind-oncall apply -k ops
 replay:
-	$(PYTHON) -m triage.evaluate
+	$(PYTHON) -m triage.evaluate $(REPLAY_ARGS)
 eval:
 	$(PYTHON) -m triage.live_eval $(EVAL_ARGS)
 check:
