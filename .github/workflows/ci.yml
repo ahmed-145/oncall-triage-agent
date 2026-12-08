@@ -37,7 +37,16 @@ jobs:
             kubectl -n oncall rollout status "deployment/$component" --timeout=120s
           done
           sleep 15
-      - run: make eval EVAL_ARGS='--fault oom --timeout 90 --require-top1'
+      - run: make eval EVAL_ARGS='--fault oom --timeout 90 --require-top1 --record reports/captures'
+      - name: Replay captured OOM evidence
+        run: python3 -m triage.evaluate --mode rules --fixtures reports/captures/oom.json
+      - name: Export capture for verification
+        run: base64 -w 4096 reports/captures/oom.json | sed 's/^/ONCALL_CAPTURE /'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oom-evidence
+          path: reports/captures/oom.json
+          if-no-files-found: error
       - name: Verify report export
         run: |
           make export-reports

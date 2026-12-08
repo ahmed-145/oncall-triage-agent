@@ -29,3 +29,14 @@ class PublishIssueTests(unittest.TestCase):
             self.assertEqual(request.get_method(), "POST")
             self.assertEqual(json.loads(request.data), {"title": "Incident"})
             self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+
+
+    def test_tied_hypotheses_have_no_single_cause_in_issue_title(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "0123456789abcdef0123.md"
+            report.write_text(
+                '<!-- triage-eval {"top_tied":true,'
+                '"hypotheses":[["bad-deploy",0.53],["redis-down",0.53]]} -->'
+            )
+            payload = issue_payload(report)
+        self.assertTrue(payload["title"].endswith("Leading hypotheses tied"))

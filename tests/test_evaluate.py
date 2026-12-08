@@ -1,6 +1,6 @@
 from triage.domain import Evidence
 from triage.engine import State, investigate
-from triage.evaluate import measurement, score
+from triage.evaluate import calibration, measurement, score
 
 
 def test_scoring_counts_top_one_top_three_and_confident_errors():
@@ -29,7 +29,7 @@ def test_langgraph_matches_sequential_report_and_hypotheses():
 
     sequential = investigate("parity", collect, "rules")
     graph = investigate("parity", collect, "rules", graph=True)
-    assert sequential["hypotheses"] == graph["hypotheses"] == [("oom", 0.9)]
+    assert sequential["hypotheses"] == graph["hypotheses"] == [("oom", 0.90)]
     assert sequential["report"] == graph["report"]
 
 
@@ -42,3 +42,26 @@ def test_measurement_reports_nearest_rank_percentiles():
         "cases": 20, "passed": 20, "pass_rate": 1.0, "p50_ms": 10.0,
         "p95_ms": 19.0, "model_tokens": 0, "token_cost_usd": 0,
     }
+
+
+def test_calibration_reports_coverage_and_excludes_ties_from_brier():
+    rows: list[tuple[str, State, float]] = [
+        ("oom", {"hypotheses": [("oom", 0.85)]}, 1.0),
+        ("redis-down", {"hypotheses": [("bad-deploy", 0.68)]}, 1.0),
+        ("redis-down", {"hypotheses": [("redis-down", 0.53), ("bad-deploy", 0.53)],
+                       "top_tied": True}, 1.0),
+        ("slow-query", {"hypotheses": []}, 1.0),
+    ]
+    result = calibration(rows)
+    assert "Top-1 coverage: 2/4" in result
+    assert "Command recommendation coverage: 1/4" in result
+    assert "Brier (covered cases): 0.2425" in result
+    assert "| [0.6, 0.8) | 1 | 68.0% | 0.0% |" in result
+
+
+def test_confident_wrong_counts_a_unique_incorrect_prediction():
+    rows: list[tuple[str, State, float]] = [
+        ("redis-down", {"hypotheses": [("bad-deploy", 0.90)], "model_status": "disabled",
+                        "tokens": 0, "recency_unverified": ["bad-deploy"]}, 1.0),
+    ]
+    assert score(rows).split(" | ")[:3] == ["0%", "0%", "100%"]

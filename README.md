@@ -21,8 +21,6 @@ flowchart LR
 
 [Two-minute walkthrough](https://github.com/ahmed-145/oncall-triage-agent/releases/download/demo-v1/oncall-demo.mp4)
 
-**Live demo:** https://oncall-triage-agent.vercel.app serves three replay cases on a free Vercel deployment, no cluster needed. See [DEMO.md](DEMO.md).
-
 ## Run the demo
 
 Install Docker, kind, kubectl, Make, and Python 3.12. From the repo root, run:
@@ -57,14 +55,14 @@ demo deployment. Startup fails if the token is missing or blank.
 ## Evaluate
 
 ```bash
-make replay
+make replay REPLAY_ARGS=--measure
 make eval EVAL_ARGS='--fault oom'
 make eval
 ```
 
 Replay uses ten authored fixtures, including one case with stale signals and one with missing evidence. The live harness injects eight faults and reads the first matching new report per fault. It measures injection-to-observation and alert-to-report time separately. It waits for telemetry to settle between faults and clears injected configuration when the run exits.
 
-**Measured replay results** from ten fixtures with Ollama and `qwen2.5:0.5b` on a GitHub Actions CPU runner. Confident-and-wrong counts wrong top-ranked causes scoring at least 0.8. These confidence scores are heuristics.
+**Historical replay benchmark** using the original constant rules score, ten fixtures, Ollama and `qwen2.5:0.5b` on a GitHub Actions CPU runner. Confident-and-wrong counts wrong top-ranked causes scoring at least 0.8. These confidence scores are heuristics.
 
 | Mode | Top 1 | Top 3 | Confident and wrong | Mean latency | Total tokens | Model used |
 |---|---:|---:|---:|---:|---:|---:|
@@ -72,22 +70,51 @@ Replay uses ten authored fixtures, including one case with stale signals and one
 | Model | 20% | 40% | 0% | 911.07 ms | 1,605 | 10/10 |
 | Hybrid | 80% | 90% | 10% | 772.67 ms | 1,691 | 10/10 |
 
-The local rules replay passed **8/10 (80% top-1)**. It used zero model tokens
-and incurred $0 in API charges. The live kind benchmark below used eight
-injected faults. The replay suite includes two additional fixtures.
+**Current local replay** uses the evidence-weighted scorer on the same ten
+authored fixtures, with Ollama unavailable.
+
+| Mode | Top 1 | Top 3 | Confident and wrong | Top-1 coverage | Command recommendation coverage | Brier on covered cases |
+|---|---:|---:|---:|---:|---:|---:|
+| Rules | 8/10 | 9/10 | 0/10 | 8/10 | 8/10 | 0.0100 |
+| Model unavailable | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | — |
+| Hybrid rules fallback | 8/10 | 9/10 | 0/10 | 8/10 | 8/10 | 0.0100 |
+
+Rules and hybrid fallback each placed all eight covered predictions in the
+`[0.8, 1.0]` bin, with mean confidence 0.90 and observed top-1 accuracy 100%.
+The other bins were empty. Brier averages squared error over issued top-1
+predictions. Top-1 coverage shows how often the scorer issues one, and command
+recommendation coverage shows how often it clears the action threshold.
+Rules made eight calls at 0.90 and got all eight right. The overlap case
+that the old scorer called incorrectly at 0.90 now declines to choose
+between the two causes. The missing-signal case still abstains. This is
+a result on ten authored fixtures.
 
 Known rules replay failures:
 
-- `overlapping-signals`: Both causes scored 0.9. The fixed rule order ranked
-  the stale deploy signal first and Redis second.
+- `overlapping-signals`: The original evidence supplies no relative timing.
+  Deploy and Redis tie at 0.75, so the agent declines to select one cause.
+  Redis still appears in the top three.
 - `missing-cause`: The fixture supplied no structured cause signal, so the
-  agent abstained instead of guessing a slow database query.
+  agent abstains.
 
-With Ollama unavailable, hybrid also scored 80% top-1 and 90% top-3.
-The model alone missed eight top-ranked causes in the Ollama replay. Hybrid
-matched the rules result and added latency. [Ollama replay logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/45789046156/job/139803111628).
+The scorer starts primary signals at 0.90 and signals shared across causes
+at 0.65. Known age subtracts up to 0.15, increasing linearly over the 300
+seconds before the alert. Unknown age has no penalty and is marked
+`recency unverified` in the report. A Prometheus query timestamp records
+collection time, so it does not verify signal age. The score is the strongest source contribution plus
+15% of the strongest contribution from a different source, capped at 0.98.
+Equal leaders stay tied and incur a 0.15 ambiguity penalty. These weights
+are heuristics. One fresh primary signal is enough to clear the 0.80
+threshold. **Confident and wrong** counts unique incorrect top-1 predictions
+at or above 0.80 as a fraction of all cases. The same threshold applies to
+command recommendations. Lower-scoring unique predictions still count for
+top-1 accuracy.
 
-**Live kind results** from one isolated cluster per fault. Rules ranked the expected cause first in all eight cases. Top-3 was 8/8, confident-and-wrong was 0/8, and each investigation used five tools and zero model tokens. [Full evaluation logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/45789046156).
+The historical kind and Ollama runs below used the original scorer. Run
+`make eval EVAL_ARGS='--measure'` to measure live calibration with the current
+scoring. No live results with the new scorer are recorded here.
+
+**Historical live kind results** from one isolated cluster per fault. Rules ranked the expected cause first in all eight cases. Top-3 was 8/8, confident-and-wrong was 0/8, and each investigation used five tools and zero model tokens. [Full evaluation logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/45789046156).
 
 | Fault | Injection to observation | Alert to report |
 |---|---:|---:|
@@ -112,7 +139,7 @@ OLLAMA_URL=http://127.0.0.1:11434 OLLAMA_MODEL=qwen2.5:0.5b make replay
 
 For live model evaluation, set `OLLAMA_URL` on `deployment/triage` to an Ollama endpoint reachable from the cluster, then run `make eval EVAL_ARGS='--mode hybrid'` or `--mode model`. Set `OLLAMA_MODEL` to select a different model.
 
-### Live Ollama comparison
+### Historical live Ollama comparison
 
 The benchmark ran each of the eight faults in its own kind cluster for each mode. Both model modes used Ollama with `qwen2.5:0.5b`. Each report used five evidence calls and incurred $0 in API charges. Reproduce the run from the **Full evaluation** workflow or run `make eval` once per mode against a cluster configured with Ollama. [Benchmark logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/45801257559).
 
@@ -129,7 +156,7 @@ Hybrid matched rules-only accuracy and took longer from alert to report. Model-o
 - The [triage role](ops/rbac.yaml) permits reading pods, events, and ReplicaSets in the demo namespace. Evidence collection uses fixed PromQL, LogQL, and Kubernetes queries. The [MCP server](triage/mcp_server.py) exposes the same five tools over stdio.
 - The model receives allowlisted structured signals and candidate IDs. External logs and alert labels stay in the report. Hybrid mode only reorders candidates already supported by the rules, and all proposed commands come from a fixed catalogue. Approval happens outside the agent by reviewing the report before running a command.
 - Reports use an ephemeral volume in the agent pod. Run `make export-reports` to copy them to local `reports/` before replacing the pod. Credentials and the monitoring configuration are for the local demo.
-- Alerts and evidence can overlap while the system recovers. The rules use short windows and a fixed tie order. The demo covers one namespace and one kind node.
+- Alerts and evidence can overlap while the system recovers. Equal leading scores produce an explicit tie and withhold a command. The demo covers one namespace and one kind node.
 
 ## Design tradeoffs
 
@@ -150,9 +177,32 @@ Hybrid matched rules-only accuracy and took longer from alert to report. Model-o
   Alert-to-report starts at the alert timestamp. The linear LangGraph workflow
   and MCP server demonstrate their integration points.
 
+## Capture and replay live evidence
+
+```bash
+make eval EVAL_ARGS='--record fixtures/captured'
+python3 -m triage.evaluate --mode rules --fixtures fixtures/captured --measure
+```
+
+Recording saves the alert and ordered evidence from each report in a versioned
+JSON bundle, along with its expected cause, original report path, and capture
+time. It preserves the original timestamps and links. When available, the
+captured alert-to-report duration is reported separately from offline replay
+latency. Use `--overwrite` to deliberately replace existing captures.
+
+A capture directory must contain all eight faults. For a single run, such as
+the CI `oom-evidence` artifact, pass the JSON file directly to `--fixtures`.
+No cluster is needed to replay it. The default remains the ten authored
+fixtures. The overlap tie and missing-signal abstention are deliberate edge
+cases and remain in that set.
+
+Recording is opt-in on the kind evaluation deployment. Bundles contain raw
+alerts and evidence. Review them before publishing. No new live benchmark or
+captured set has been verified in this checkout.
+
 ## What I would do next
 
-- Capture real evidence from each injected fault and use those snapshots for replay.
+- Record and review a complete eight-fault capture set to publish with the replay results.
 - Use the replay failures to tune signal freshness and tie-breaking. Re-run the comparison against larger local models.
 - Add persistent reports and distributed trace export. The agent logs each investigation stage under its incident ID.
 

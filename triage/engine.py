@@ -10,7 +10,7 @@ from itertools import pairwise
 from typing import TypedDict, cast
 from urllib.request import Request, urlopen
 
-from triage.domain import CAUSES, RUNBOOKS, Evidence, rank
+from triage.domain import CAUSES, CONFIDENT_THRESHOLD, RUNBOOKS, Evidence, Ranking, rank
 
 LOGGER = logging.getLogger('uvicorn.error.triage')
 
@@ -21,6 +21,8 @@ class State(TypedDict, total=False):
     alert_to_report_ms: float
     evidence: list[Evidence]
     hypotheses: list[tuple[str, float]]
+    top_tied: bool
+    recency_unverified: list[str]
     model_status: str
     tokens: int
     report: str
@@ -79,19 +81,27 @@ def render(state: State) -> str:
 
     hypotheses = state["hypotheses"]
     evidence = state["evidence"]
+    tied = state.get("top_tied", False)
+    summary = "Available evidence did not identify a cause."
+    if tied:
+        summary = "The leading hypotheses are tied."
+    elif hypotheses:
+        summary = CAUSES[hypotheses[0][0]].title
     lines = ["# Incident report", "", f"Incident ID: {literal(state['incident'])}", "",
-             "## Summary", "", CAUSES[hypotheses[0][0]].title if hypotheses else
-             "Available evidence did not identify a cause.", "", "## Timeline and evidence", ""]
+             "## Summary", "", summary, "", "## Timeline and evidence", ""]
     for item in sorted(evidence, key=lambda entry: entry.timestamp):
         if not item.error:
             line = f"- {literal(item.timestamp)} · {item.source} · {literal(item.detail)}"
             lines.append(f"{line} · <{item.link}>" if item.link else line)
     lines += ["", "## Ranked hypotheses", ""]
-    lines.extend(f"- {CAUSES[key].title} ({confidence:.0%})" for key, confidence in hypotheses)
+    unverified = set(state.get("recency_unverified", []))
+    for key, confidence in hypotheses:
+        note = " — recency unverified" if key in unverified else ""
+        lines.append(f"- {CAUSES[key].title} ({confidence:.0%}){note}")
     if not hypotheses:
         lines.append("- No supported hypothesis.")
     lines += ["", "## Proposed next step", ""]
-    if hypotheses:
+    if hypotheses and not tied and hypotheses[0][1] >= CONFIDENT_THRESHOLD:
         key = hypotheses[0][0]
         cause = CAUSES[key]
         lines += ["Status: awaiting human approval. This report displays the commands for review.",
@@ -105,7 +115,7 @@ def render(state: State) -> str:
     lines.extend(f"- {item.source}: {literal(item.detail)}" for item in evidence if item.error)
     lines += ["- External dependencies and production systems.", "",
               f"Model status: {state['model_status']}", ""]
-    metadata = {key: state.get(key) for key in ("hypotheses", "model_status", "tokens", "tool_calls", "alert_name", "alert_to_report_ms")}
+    metadata = {key: state.get(key) for key in ("hypotheses", "top_tied", "recency_unverified", "model_status", "tokens", "tool_calls", "alert_name", "alert_to_report_ms")}
     safe_metadata = json.dumps(metadata).replace("<", r"<").replace(">", r">")
     lines += [f"<!-- triage-eval {safe_metadata} -->", ""]
     return "\n".join(lines)
@@ -134,16 +144,26 @@ def investigate(incident: str, collect: Callable[[], list[Evidence]], mode: str 
 
     @trace
     def hypothesize(state: State) -> State:
-        baseline = rank(state["evidence"]) if mode != "model" else []
-        result: State = {"hypotheses": baseline, "model_status": "disabled", "tokens": 0}
+        ranking = rank(state["evidence"]) if mode != "model" else Ranking([], [])
+        baseline = ranking.hypotheses
+        tied = len(baseline) > 1 and baseline[0][1] == baseline[1][1]
+        result: State = {"hypotheses": baseline, "top_tied": tied,
+                         "recency_unverified": ranking.recency_unverified,
+                         "model_status": "disabled", "tokens": 0}
         if mode != "rules":
             try:
                 keys, tokens = model_rank(state["evidence"], baseline)
                 scores = dict(baseline)
                 if mode == "hybrid":
-                    keys = [key for key in keys if key in scores]
+                    keys = [key for key in keys if key in scores] if not tied else []
                     keys.extend(key for key, _ in baseline if key not in keys)
-                result["hypotheses"] = [(key, scores.get(key, 0.5)) for key in keys]
+                hypotheses = [(key, scores.get(key, 0.5)) for key in keys]
+                if mode == "hybrid" and hypotheses:
+                    lead = hypotheses[0][1]
+                    result["top_tied"] = any(score == lead for _, score in hypotheses[1:])
+                result["hypotheses"] = hypotheses
+                if mode == "model":
+                    result["recency_unverified"] = keys
                 result["model_status"] = "used"
                 result["tokens"] = tokens
             except (OSError, ValueError, KeyError, TypeError) as exc:
