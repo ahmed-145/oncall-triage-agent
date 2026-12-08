@@ -21,6 +21,8 @@ flowchart LR
 
 [Two-minute walkthrough](https://github.com/ahmed-145/oncall-triage-agent/releases/download/demo-v1/oncall-demo.mp4)
 
+**Live demo:** https://oncall-triage-agent.vercel.app serves three replay cases on a free Vercel deployment, no cluster needed. See [DEMO.md](DEMO.md).
+
 ## Run the demo
 
 Install Docker, kind, kubectl, Make, and Python 3.12. From the repo root, run:
