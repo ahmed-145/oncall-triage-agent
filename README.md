@@ -60,8 +60,8 @@ make check
 
 The webhook suite skips locally only when the environment denies socket-pair
 I/O required by Starlette’s `TestClient`. GitHub Actions fails if it encounters
-that restriction. The capture run executed the whole suite (26 passed, zero
-skipped).
+that restriction. CI on `ccaaf8d` ran all 45 tests with zero skips.
+[CI run](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/48159288466).
 
 Set `WEBHOOK_TOKEN` before starting the FastAPI service outside the provided
 demo deployment. Startup fails if the token is missing or blank.
