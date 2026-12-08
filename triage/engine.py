@@ -6,8 +6,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from datetime import UTC, datetime
 from functools import wraps
-from itertools import pairwise
-from typing import TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 from urllib.request import Request, urlopen
 
 from triage.domain import CAUSES, CONFIDENT_THRESHOLD, RUNBOOKS, Evidence, Ranking, rank
@@ -16,7 +15,14 @@ from triage.report_metadata import FOOTER_PREFIX, FOOTER_SUFFIX, literal
 LOGGER = logging.getLogger('uvicorn.error.triage')
 
 
+class Decision(TypedDict):
+    action: Literal["approved", "rejected"]
+    approver: str
+    timestamp: str
+
+
 class State(TypedDict, total=False):
+    decision: Decision
     incident: str
     alert_name: str
     alert_to_report_ms: float
@@ -75,6 +81,12 @@ def model_rank(evidence: list[Evidence], baseline: list[tuple[str, float]]) -> t
     )
 
 
+def needs_approval(state: State) -> bool:
+    hypotheses = state["hypotheses"]
+    return bool(hypotheses and not state.get("top_tied")
+                and hypotheses[0][1] >= CONFIDENT_THRESHOLD)
+
+
 def render(state: State) -> str:
     hypotheses = state["hypotheses"]
     evidence = state["evidence"]
@@ -98,27 +110,36 @@ def render(state: State) -> str:
     if not hypotheses:
         lines.append("- No supported hypothesis.")
     lines += ["", "## Proposed next step", ""]
-    if hypotheses and not tied and hypotheses[0][1] >= CONFIDENT_THRESHOLD:
+    decision = state.get("decision")
+    if decision and decision["action"] == "approved":
         key = hypotheses[0][0]
         cause = CAUSES[key]
-        lines += ["Status: awaiting human approval. This report displays the commands for review.",
-                  "", f"`{cause.command}`", "", f"Rollback: {cause.rollback}"]
+        lines += ["Status: approved for manual review.", "", f"`{cause.command}`",
+                  "", f"Rollback: {cause.rollback}"]
         runbook = RUNBOOKS / f"{key}.md"
         if runbook.is_file():
             lines += ["", runbook.read_text().strip()]
+    elif decision:
+        lines.append("Status: rejected. No command was released.")
+    elif needs_approval(state):
+        lines.append("Status: awaiting human approval. Command withheld.")
     else:
         lines.append("Review the available evidence and collect missing data.")
+    if decision:
+        lines += ["", "## Approval decision", "", f"- Decision: {decision['action']}",
+                  f"- Approver: {literal(decision['approver'])}",
+                  f"- Time: {literal(decision['timestamp'])}"]
     lines += ["", "## Checks unavailable or out of scope", ""]
     lines.extend(f"- {item.source}: {literal(item.detail)}" for item in evidence if item.error)
     lines += ["- External dependencies and production systems.", "",
               f"Model status: {state['model_status']}", ""]
-    metadata = {key: state.get(key) for key in ("hypotheses", "top_tied", "recency_unverified", "model_status", "tokens", "tool_calls", "alert_name", "alert_to_report_ms")}
+    metadata = {key: state.get(key) for key in ("hypotheses", "top_tied", "recency_unverified", "model_status", "tokens", "tool_calls", "alert_name", "alert_to_report_ms", "decision")}
     lines += [f"{FOOTER_PREFIX}{literal(metadata)}{FOOTER_SUFFIX}", ""]
     return "\n".join(lines)
 
 
-def investigate(incident: str, collect: Callable[[], list[Evidence]], mode: str = "rules",
-                *, graph: bool = False, tool_calls: int = 0, alert_name: str = "") -> State:
+def stages(collect: Callable[[], list[Evidence]], mode: str, incident: str
+           ) -> tuple[Callable[[State], State], Callable[[State], State], Callable[[State], State]]:
     if mode not in {"rules", "model", "hybrid"}:
         raise ValueError(f"Unknown mode: {mode}")
 
@@ -181,22 +202,54 @@ def investigate(incident: str, collect: Callable[[], list[Evidence]], mode: str 
         update["report"] = render({**state, **update})
         return update
 
+    return gather, hypothesize, report
+
+
+def build_graph(collect: Callable[[], list[Evidence]], mode: str, incident: str,
+                checkpointer: Any = None) -> Any:
+    from langchain_core.runnables import RunnableLambda
+    from langgraph.graph import END, START, StateGraph
+    from langgraph.types import interrupt
+
+    gather, hypothesize, report = stages(collect, mode, incident)
+
+    def route(state: State) -> Literal["report", "abstain"]:
+        return "report" if needs_approval(state) else "abstain"
+
+    def approval(state: State) -> State:
+        return {"decision": interrupt({"incident": state["incident"], "status": "pending"})}
+
+    def finalise(state: State) -> State:
+        return {"report": render(state)}
+
+    workflow = StateGraph(State)
+    workflow.add_node("gather", RunnableLambda(gather))
+    workflow.add_node("hypothesize", RunnableLambda(hypothesize))
+    workflow.add_node("report", RunnableLambda(report))
+    workflow.add_node("abstain", RunnableLambda(report))
+    workflow.add_edge(START, "gather")
+    workflow.add_edge("gather", "hypothesize")
+    workflow.add_conditional_edges("hypothesize", route)
+    workflow.add_edge("abstain", END)
+    if checkpointer is None:
+        workflow.add_edge("report", END)
+    else:
+        workflow.add_node("approval", RunnableLambda(approval))
+        workflow.add_node("finalise", RunnableLambda(finalise))
+        workflow.add_edge("report", "approval")
+        workflow.add_edge("approval", "finalise")
+        workflow.add_edge("finalise", END)
+    return workflow.compile(checkpointer=checkpointer)
+
+
+def investigate(incident: str, collect: Callable[[], list[Evidence]], mode: str = "rules",
+                *, graph: bool = False, tool_calls: int = 0, alert_name: str = "") -> State:
     state: State = {"incident": incident, "tool_calls": tool_calls, "alert_name": alert_name}
     started = time.monotonic()
-    nodes = (gather, hypothesize, report)
     if graph:
-        from langchain_core.runnables import RunnableLambda
-        from langgraph.graph import END, START, StateGraph
-
-        workflow = StateGraph(State)
-        for node in nodes:
-            workflow.add_node(node.__name__, RunnableLambda(node))
-        path = (START, *(node.__name__ for node in nodes), END)
-        for source, target in pairwise(path):
-            workflow.add_edge(source, target)
-        state = cast(State, workflow.compile().invoke(state))
+        state = cast(State, build_graph(collect, mode, incident).invoke(state))
     else:
-        for node in nodes:
+        for node in stages(collect, mode, incident):
             state.update(node(state))
     LOGGER.info("investigation=%s duration_ms=%.1f model=%s", incident,
                 (time.monotonic() - started) * 1000, state["model_status"])
