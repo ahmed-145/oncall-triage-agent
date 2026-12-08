@@ -62,3 +62,19 @@ def test_public_health_and_fixture_demo(monkeypatch):
             assert result.json()["hypotheses"][0][0] == expected
             assert result.json()["model_tokens"] == 0
         assert client.get("/demo/unknown").status_code == 404
+
+
+def test_landing_page_matches_public_routes(monkeypatch):
+    monkeypatch.setenv("WEBHOOK_TOKEN", "test")
+    monkeypatch.delenv("PUBLIC_DEMO", raising=False)
+    with TestClient(app) as client:
+        hidden = client.get("/")
+        assert hidden.status_code == 200
+        assert hidden.headers["content-type"].startswith("text/html")
+        assert "/docs" in hidden.text
+        assert "/demo/container-memory" not in hidden.text
+        monkeypatch.setenv("PUBLIC_DEMO", "1")
+        shown = client.get("/")
+        assert shown.status_code == 200
+        for case in ("container-memory", "queue-unavailable", "pool-timeouts"):
+            assert f"/demo/{case}" in shown.text
