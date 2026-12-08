@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: oncall-triage-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: WEBHOOK_TOKEN
+        generateValue: true
+      - key: PUBLIC_DEMO
+        value: "1"
+      - key: TRIAGE_MODE
+        value: rules
+      - key: REPORT_DIR
+        value: /tmp/oncall-reports

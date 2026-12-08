@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import os
 import tempfile
 import time
@@ -14,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from triage.domain import Evidence
 from triage.engine import investigate
+from triage.evaluate import FIXTURES, run_case
 from triage.tools import TOOLS, collect
 
 
@@ -43,9 +45,30 @@ class Notification(BaseModel):
     alerts: list[Alert] = Field(max_length=20)
 
 
+@app.get("/health")
 @app.get("/healthz")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+DEMO_CASES = frozenset({"container-memory", "queue-unavailable", "pool-timeouts"})
+
+
+@app.get("/demo/{case_id}")
+def demo(case_id: str) -> dict:
+    if os.getenv("PUBLIC_DEMO") != "1" or case_id not in DEMO_CASES:
+        raise HTTPException(404)
+    cases = json.loads(FIXTURES.read_text())
+    case = next(item for item in cases if item["id"] == case_id)
+    expected, state, elapsed = run_case(case, "rules", graph=True)
+    return {
+        "case": case_id,
+        "source": "replay",
+        "expected": expected,
+        "hypotheses": state["hypotheses"],
+        "latency_ms": round(elapsed, 3),
+        "model_tokens": state["tokens"],
+    }
 
 
 @app.get("/metrics")

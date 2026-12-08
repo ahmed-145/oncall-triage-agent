@@ -70,7 +70,20 @@ Replay uses ten authored fixtures, including one case with stale signals and one
 | Model | 20% | 40% | 0% | 911.07 ms | 1,605 | 10/10 |
 | Hybrid | 80% | 90% | 10% | 772.67 ms | 1,691 | 10/10 |
 
-Each replay used zero live evidence calls and $0 in API charges. The model alone missed eight top-ranked causes. Hybrid kept the rules result and added latency on this suite. Rules and hybrid ranked a stale signal first in the overlapping-signal fixture and abstained in the missing-signal fixture. With Ollama unavailable, hybrid also scored 80% top-1 and 90% top-3. [Ollama replay logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/45789046156/job/139803111628).
+The local rules replay passed **8/10 (80% top-1)**. It used zero model tokens
+and incurred $0 in API charges. The live kind benchmark below used eight
+injected faults. The replay suite includes two additional fixtures.
+
+Known rules replay failures:
+
+- `overlapping-signals`: Both causes scored 0.9. The fixed rule order ranked
+  the stale deploy signal first and Redis second.
+- `missing-cause`: The fixture supplied no structured cause signal, so the
+  agent abstained instead of guessing a slow database query.
+
+With Ollama unavailable, hybrid also scored 80% top-1 and 90% top-3.
+The model alone missed eight top-ranked causes in the Ollama replay. Hybrid
+matched the rules result and added latency. [Ollama replay logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/45789046156/job/139803111628).
 
 **Live kind results** from one isolated cluster per fault. Rules ranked the expected cause first in all eight cases. Top-3 was 8/8, confident-and-wrong was 0/8, and each investigation used five tools and zero model tokens. [Full evaluation logs](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/45789046156).
 

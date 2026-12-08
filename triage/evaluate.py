@@ -1,6 +1,7 @@
 import argparse
 import json
 import time
+from math import ceil
 from pathlib import Path
 from statistics import mean
 from typing import Any
@@ -32,6 +33,23 @@ def score(rows: list[tuple[str, State, float]]) -> str:
             f"{mean(state.get('tool_calls', 0) for _, state, _ in rows):.1f} | {tokens} | $0.00 | {used}/{len(rows)}")
 
 
+
+def measurement(rows: list[tuple[str, State, float]]) -> dict[str, int | float]:
+    durations = sorted(elapsed for _, _, elapsed in rows)
+    count = len(rows)
+    passed = sum(bool(state["hypotheses"] and state["hypotheses"][0][0] == expected)
+                 for expected, state, _ in rows)
+    return {
+        "cases": count,
+        "passed": passed,
+        "pass_rate": passed / count,
+        "p50_ms": durations[ceil(0.50 * count) - 1],
+        "p95_ms": durations[ceil(0.95 * count) - 1],
+        "model_tokens": sum(state["tokens"] for _, state, _ in rows),
+        "token_cost_usd": 0,
+    }
+
+
 def run_case(case: dict[str, Any], mode: str, graph: bool) -> tuple[str, State, float]:
     evidence = [Evidence("fixture", "2026-01-01T00:00:00Z", f"fixtures/replay.json#{case['id']}",
                          tuple(case["signals"]), case["detail"])]
@@ -45,6 +63,7 @@ def main() -> None:
     parser.add_argument("--graph", action="store_true")
     parser.add_argument("--mode", choices=("rules", "model", "hybrid"))
     parser.add_argument("--require-model", action="store_true")
+    parser.add_argument("--measure", action="store_true", help="Print measured percentile and pass data")
     args = parser.parse_args()
     cases = json.loads(FIXTURES.read_text())
     print(TABLE)
@@ -52,6 +71,8 @@ def main() -> None:
     for mode in (args.mode,) if args.mode else ("rules", "model", "hybrid"):
         rows = [run_case(case, mode, args.graph) for case in cases]
         print(f"| {mode} | {score(rows)} |")
+        if args.measure:
+            print(json.dumps({"mode": mode, **measurement(rows)}))
         if mode != "rules" and any(state["model_status"] != "used" for _, state, _ in rows):
             incomplete = True
     if args.require_model and incomplete:

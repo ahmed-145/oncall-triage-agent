@@ -41,3 +41,24 @@ def test_webhook_token_required_at_startup(monkeypatch, token):
         monkeypatch.setenv("WEBHOOK_TOKEN", token)
     with pytest.raises(RuntimeError, match="WEBHOOK_TOKEN must be set"), TestClient(app):
         pass
+
+
+def test_public_health_and_fixture_demo(monkeypatch):
+    monkeypatch.setenv("WEBHOOK_TOKEN", "test")
+    monkeypatch.delenv("PUBLIC_DEMO", raising=False)
+    with TestClient(app) as client:
+        health = client.get("/health")
+        assert health.status_code == 200
+        assert health.json() == {"status": "ok"}
+        assert client.get("/demo/container-memory").status_code == 404
+        monkeypatch.setenv("PUBLIC_DEMO", "1")
+        for fixture, expected in (
+            ("container-memory", "oom"),
+            ("queue-unavailable", "redis-down"),
+            ("pool-timeouts", "db-leak"),
+        ):
+            result = client.get(f"/demo/{fixture}")
+            assert result.status_code == 200
+            assert result.json()["hypotheses"][0][0] == expected
+            assert result.json()["model_tokens"] == 0
+        assert client.get("/demo/unknown").status_code == 404
