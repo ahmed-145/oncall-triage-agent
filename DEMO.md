@@ -19,6 +19,8 @@ with scores, the replay latency, and the model token count (zero in rules mode).
 
 ## Recorded responses
 
+These recorded responses predate the `recency_unverified` field now returned by the replay endpoints.
+
 Taken against the production deployment on 8 December 2026:
 
 ```console

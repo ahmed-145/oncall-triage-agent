@@ -1,6 +1,25 @@
 # oncall-triage-agent
 
-A Kubernetes incident triage demo. Alertmanager sends alerts to a FastAPI service that collects read-only evidence, ranks likely causes, and writes a Markdown report with a proposed command and rollback for human review.
+At 3 a.m., an on-call engineer gets paged for a failing Kubernetes service.
+Before they can name a cause, they have to piece together metrics from Prometheus, logs from Loki, and cluster state from Kubernetes.
+
+In this Kubernetes demo, Alertmanager sends an alert to a FastAPI service. The agent gathers evidence with five fixed, read-only tools. It ranks the supported hypotheses from eight known causes, gives each a confidence score, and writes a Markdown incident report. If the evidence supports an action, the workflow pauses for human approval. Approval releases one command from a fixed catalogue and its rollback in the report. The engineer decides whether to run it. The agent never does.
+
+## Try it in 60 seconds
+
+Replay three incidents against the hosted rules engine:
+
+```bash
+curl -s https://oncall-triage-agent.vercel.app/demo/container-memory
+curl -s https://oncall-triage-agent.vercel.app/demo/queue-unavailable
+curl -s https://oncall-triage-agent.vercel.app/demo/pool-timeouts
+```
+
+Or, from the repo root with the Python dependencies installed, replay the authored fixtures locally. This needs no cluster, Docker, or model:
+
+```bash
+python3 -m triage.evaluate --mode rules --measure
+```
 
 **Rules are the default.** In the paired CPU benchmark, the 7B model's cold
 request hit the client's **15-second timeout**. On eight captured alerts,
@@ -60,11 +79,32 @@ make check
 
 The webhook suite skips locally only when the environment denies socket-pair
 I/O required by Starlette’s `TestClient`. GitHub Actions fails if it encounters
-that restriction. CI on `ccaaf8d` ran all 45 tests with zero skips.
-[CI run](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/48159288466).
+that restriction. CI on `dbb1668` passed all 45 tests.
+[CI run](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/48162289745).
 
 Set `WEBHOOK_TOKEN` before starting the FastAPI service outside the provided
 demo deployment. Startup fails if the token is missing or blank.
+
+**Repo layout.** `triage/` contains the agent and evaluators, `shop/` the demo application, `ops/` the Kubernetes manifests, `fixtures/` the replay inputs, and `tests/` the test suite. `faultctl` injects and clears demo faults.
+
+## What the tests cover
+
+`make check` runs Ruff, mypy, and the 45-test pytest suite. Three tests in `tests/test_engine.py` exercise the boundary between incident evidence, model output, and the report:
+
+| Test | What it verifies |
+|---|---|
+| `test_untrusted_text_never_reaches_model_prompt` | Inspects the outgoing model request and checks that instruction-like text from a Loki log is absent. |
+| `test_hostile_alert_label_round_trips_through_report_footer` | Writes a hostile alert label into a report and reads it back, checking that the footer remains parseable and preserves the label. |
+| `test_model_outage_preserves_deterministic_result` | Forces a model timeout in hybrid mode and checks that the rules-based OOM ranking survives, the report marks the model unavailable, and the action still awaits approval. |
+
+## Results at a glance
+
+| Result | How measured |
+|---|---|
+| 8/10 top-1 and 9/10 top-3 | `make replay` compares the ranking with the expected cause on each of the ten authored fixtures. The rules engine placed it first in eight cases and in the first three in nine. |
+| 112 evidence records, `oom` ranked first at 0.897235 | Replay the [committed OOM capture](fixtures/captured/oom.json) with `python3 -m triage.evaluate --mode rules --fixtures fixtures/captured/oom.json --measure`. The replay reproduces the live ranking from those records. |
+| 1.743 s alert-to-report | The [live kind run](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/47975133444) that produced the OOM capture measured elapsed time from the alert timestamp to the report. |
+| 0.05 ms rules p50 | The [paired benchmark](#paired-05b-and-7b-comparison) timed offline investigation on each authored fixture with the model disabled and reported the median. |
 
 ## Evaluate
 
