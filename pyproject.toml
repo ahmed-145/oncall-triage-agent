@@ -11,7 +11,7 @@ dependencies = [
     "mcp==1.23.3",
     "prometheus-client==0.27.0",
     "psycopg[binary,pool]==3.3.11",
-    "redis==7.1.0",
+    "redis==8.2.1",
 ]
 
 [tool.ruff]
