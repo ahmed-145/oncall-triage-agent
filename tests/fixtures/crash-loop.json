@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "alert": {
+    "status": "firing",
+    "startsAt": "2026-12-29T02:45:31.53Z",
+    "fingerprint": "070b018a23e1bb6d",
+    "labels": {
+      "alertname": "ShopRestarting",
+      "container": "shop",
+      "instance": "kube-state:8080",
+      "job": "kube-state",
+      "namespace": "oncall",
+      "pod": "shop-7b6f7b848b-m64lh",
+      "uid": "ca19806a-e2ad-4109-be8c-b8c69b3f9554"
+    },
+    "annotations": {},
+    "endsAt": "0001-01-01T00:00:00Z"
+  },
+  "evidence": [
+    {
+      "source": "alertmanager",
+      "timestamp": "2026-12-29T02:45:31.53Z",
+      "link": "",
+      "signals": [],
+      "detail": "ShopRestarting",
+      "error": false
+    },
+    {
+      "source": "pods",
+      "timestamp": "2026-12-29T02:45:10Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/pods?labelSelector=app%3Dshop",
+      "signals": [
+        "bad_config",
+        "crash_loop"
+      ],
+      "detail": "shop-7b6f7b848b-m64lh repeated restarts",
+      "error": false,
+      "restart_count": 2,
+      "exit_code": 78,
+      "termination_reason": "Error",
+      "ready": false
+    },
+    {
+      "source": "previous_logs",
+      "timestamp": "2026-12-29T02:45:10Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/pods/shop-7b6f7b848b-m64lh/log?container=shop&previous=true&tailLines=20&limitBytes=4096",
+      "signals": [],
+      "detail": "{\"event\": \"bad_configuration\"}",
+      "error": false
+    },
+    {
+      "source": "events",
+      "timestamp": "2026-12-29T02:45:10Z",
+      "link": "https://kubernetes.default.svc/api/v1/namespaces/oncall/events?fieldSelector=involvedObject.kind%3DPod",
+      "signals": [
+        "crash_loop"
+      ],
+      "detail": "Back-off restarting failed container shop in pod shop-7b6f7b848b-m64lh_oncall(ca19806a-e2ad-4109-be8c-b8c69b3f9554)",
+      "error": false
+    }
+  ],
+  "report_path": "/reports/4bd41be8e5a5441d3b2c.md",
+  "recorded_at": "2026-12-29T02:45:34.073347+00:00",
+  "alert_to_report_ms": 2520.13,
+  "id": "crash-loop",
+  "expected": "crash-loop"
+}

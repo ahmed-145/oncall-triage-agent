@@ -70,6 +70,21 @@ def query_logs() -> list[Evidence]:
             for stream in result["data"]["result"] for ts, line in stream["values"]]
 
 
+def previous_logs(pod: str, timestamp: str, token: str, context: ssl.SSLContext) -> Evidence:
+    link = (f"https://kubernetes.default.svc/api/v1/namespaces/oncall/pods/{pod}/log"
+            "?container=shop&previous=true&tailLines=20&limitBytes=4096")
+    request = Request(link, headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urlopen(request, timeout=3, context=context) as response:
+            text = response.read(4096).decode(errors="replace").strip()
+        if text and not text.startswith("unable to retrieve container logs"):
+            return Evidence("previous_logs", timestamp, link, detail=text)
+        reason = "no logs available"
+    except (OSError, ValueError) as exc:
+        reason = type(exc).__name__
+    return Evidence("previous_logs", timestamp, link, detail=f"{pod}: {reason}", error=True)
+
+
 def kubernetes(resource: str) -> list[Evidence]:
     path = K8S_PATHS[resource]
     mount = Path("/var/run/secrets/kubernetes.io/serviceaccount")
@@ -94,7 +109,34 @@ def kubernetes(resource: str) -> list[Evidence]:
                     if ended.get("exitCode") == 78:
                         signals.append("bad_config")
                         timestamp = ended.get("finishedAt", timestamp)
+                if status.get("name") != "shop" or "oom_killed" in signals:
+                    continue
+                state_now = status.get("state", {})
+                waiting = state_now.get("waiting", {}).get("reason")
+                restarts = status.get("restartCount")
+                ready = status.get("ready")
+                if waiting != "CrashLoopBackOff" and ((restarts or 0) < 2 or ready):
+                    continue
+                ended = (state_now.get("terminated")
+                         or status.get("lastState", {}).get("terminated", {}))
+                timestamp = ended.get("finishedAt", timestamp)
+                signals.append("crash_loop")
+                records.append(Evidence(
+                    resource, timestamp, link, tuple(sorted(set(signals))),
+                    f"{detail} {waiting or 'repeated restarts'}",
+                    restart_count=restarts, exit_code=ended.get("exitCode"),
+                    termination_reason=ended.get("reason"), ready=ready,
+                ))
+                records.append(previous_logs(detail, timestamp, token, context))
+                break
+            else:
+                records.append(Evidence(resource, timestamp, link, tuple(set(signals)), detail))
+            continue
         elif resource == "events":
+            obj = item.get("involvedObject", {})
+            if (item.get("reason") == "BackOff" and obj.get("name", "").startswith("shop-")
+                    and "restarting failed container" in item.get("message", "")):
+                signals.append("crash_loop")
             timestamp = item.get("lastTimestamp") or timestamp
             detail = item.get("message", detail)[:1000]
         else:

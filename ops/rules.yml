@@ -8,7 +8,14 @@ groups:
         expr: histogram_quantile(0.95, sum by (le) (rate(shop_request_duration_seconds_bucket[30s]))) > 0.35
         for: 5s
       - alert: ShopRestarting
-        expr: max_over_time(kube_pod_container_status_last_terminated_reason{namespace="oncall",container="shop",reason="OOMKilled"}[30s]) == 1 or kube_pod_container_status_waiting_reason{namespace="oncall",container="shop",reason="CrashLoopBackOff"} == 1
+        expr: |
+          max_over_time(kube_pod_container_status_last_terminated_reason{namespace="oncall",container="shop",reason="OOMKilled"}[30s]) == 1
+          or (
+            kube_pod_container_status_restarts_total{namespace="oncall",container="shop"} >= 2
+            and kube_pod_container_status_ready{namespace="oncall",container="shop"} == 0
+            and (time() - kube_pod_container_status_last_terminated_timestamp{namespace="oncall",container="shop"}) < 120
+            unless on(namespace,pod,container) kube_pod_container_status_last_terminated_reason{namespace="oncall",container="shop",reason="OOMKilled"} == 1
+          )
       - alert: ShopMemoryNearLimit
         expr: container_memory_working_set_bytes{namespace="oncall",container="shop"} > 167772160
       - alert: ShopDatabasePoolExhausted

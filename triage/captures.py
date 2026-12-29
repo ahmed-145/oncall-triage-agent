@@ -41,8 +41,14 @@ def captured_evidence(payload: dict[str, Any]) -> list[Evidence]:
             raise TypeError("evidence signals must be a list of strings")
         if not isinstance(item["error"], bool):
             raise TypeError("evidence error must be a boolean")
+        for field, kind in (("restart_count", int), ("exit_code", int),
+                            ("termination_reason", str), ("ready", bool)):
+            if item.get(field) is not None and type(item[field]) is not kind:
+                raise TypeError(f"invalid evidence {field}")
         entries.append(Evidence(item["source"], item["timestamp"], item["link"],
-                                tuple(signals), item["detail"], item["error"]))
+                                tuple(signals), item["detail"], item["error"],
+                                item.get("restart_count"), item.get("exit_code"),
+                                item.get("termination_reason"), item.get("ready")))
     return entries
 
 

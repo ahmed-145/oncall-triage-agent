@@ -27,6 +27,27 @@ roleRef:
   kind: Role
   name: evidence-reader
 ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: triage-logs
+rules:
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: triage-logs
+subjects:
+  - kind: ServiceAccount
+    name: triage
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: triage-logs
+---
 apiVersion: v1
 kind: ServiceAccount
 metadata:

@@ -96,11 +96,23 @@ def render(state: State) -> str:
         summary = "The leading hypotheses are tied."
     elif hypotheses:
         summary = CAUSES[hypotheses[0][0]].title
+    signals = {signal for item in evidence if not item.error for signal in item.signals}
+    loop = "crash_loop" in signals and "oom_killed" not in signals and (
+        any("crash_loop" in item.signals and item.source == "pods" for item in evidence)
+        or state.get("alert_name") == "ShopRestarting"
+    )
+    if loop:
+        summary = ("Shop crash loop. " + summary if "bad_config" in signals else
+                   "Shop crash loop. The evidence cannot distinguish the underlying causes.")
     lines = ["# Incident report", "", f"Incident ID: {literal(state['incident'])}", "",
              "## Summary", "", summary, "", "## Timeline and evidence", ""]
     for item in sorted(evidence, key=lambda entry: entry.timestamp):
         if not item.error:
             line = f"- {literal(item.timestamp)} · {item.source} · {literal(item.detail)}"
+            if item.source == "pods" and "crash_loop" in item.signals:
+                line += (f" · restart count {item.restart_count} · exit code {item.exit_code}"
+                         f" · termination reason {literal(item.termination_reason)}"
+                         f" · ready {item.ready}")
             lines.append(f"{line} · <{item.link}>" if item.link else line)
     lines += ["", "## Ranked hypotheses", ""]
     unverified = set(state.get("recency_unverified", []))
@@ -130,6 +142,8 @@ def render(state: State) -> str:
                   f"- Approver: {literal(decision['approver'])}",
                   f"- Time: {literal(decision['timestamp'])}"]
     lines += ["", "## Checks unavailable or out of scope", ""]
+    if loop and "bad_config" not in signals:
+        lines.append("- Could not verify whether startup configuration caused the failures.")
     lines.extend(f"- {item.source}: {literal(item.detail)}" for item in evidence if item.error)
     lines += ["- External dependencies and production systems.", "",
               f"Model status: {state['model_status']}", ""]

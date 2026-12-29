@@ -43,6 +43,10 @@ class Evidence:
     signals: tuple[str, ...] = ()
     detail: str = ""
     error: bool = False
+    restart_count: int | None = None
+    exit_code: int | None = None
+    termination_reason: str | None = None
+    ready: bool | None = None
 
 
 CONFIDENT_THRESHOLD = 0.80
