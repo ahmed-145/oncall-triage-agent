@@ -1,5 +1,11 @@
 # oncall-triage-agent
 
+[![CI](https://github.com/ahmed-145/oncall-triage-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmed-145/oncall-triage-agent/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/ahmed-145/oncall-triage-agent/blob/main/LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)](https://docs.python.org/3.12/)
+[![Live demo](https://img.shields.io/badge/live%20demo-Vercel-black)](https://oncall-triage-agent.vercel.app)
+[![Coverage floor 60%](https://img.shields.io/badge/coverage%20floor-60%25-blue)](https://github.com/ahmed-145/oncall-triage-agent/actions/workflows/ci.yml)
+
 At 3 a.m., an on-call engineer gets paged for a failing Kubernetes service.
 Before they can name a cause, they have to piece together metrics from Prometheus, logs from Loki, and cluster state from Kubernetes.
 
@@ -105,6 +111,8 @@ demo deployment. Startup fails if the token is missing or blank.
 | 112 evidence records, `oom` ranked first at 0.897235 | Replay the [committed OOM capture](fixtures/captured/oom.json) with `python3 -m triage.evaluate --mode rules --fixtures fixtures/captured/oom.json --measure`. The replay reproduces the live ranking from those records. |
 | 1.743 s alert-to-report | The [live kind run](https://github.com/ahmed-145/oncall-triage-agent/actions/runs/47975133444) that produced the OOM capture measured elapsed time from the alert timestamp to the report. |
 | 0.05 ms rules p50 | The [paired benchmark](#paired-05b-and-7b-comparison) timed offline investigation on each authored fixture with the model disabled and reported the median. |
+
+![OOM incident report excerpt showing the ShopRestarting alert, a 90% memory-limit diagnosis and a command withheld pending human approval](docs/incident-report.png)
 
 ## Evaluate
 

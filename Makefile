@@ -13,7 +13,7 @@ eval:
 check:
 	$(PYTHON) -m ruff check .
 	$(PYTHON) -m mypy triage shop
-	$(PYTHON) -m pytest -q
+	$(PYTHON) -m pytest -q --cov=triage --cov=shop --cov-report=term --cov-report=xml:coverage.xml --cov-fail-under=60
 reports:
 	kubectl --context kind-oncall -n oncall exec deployment/triage -- sh -c 'ls /reports'
 export-reports:
