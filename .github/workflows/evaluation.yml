@@ -18,7 +18,7 @@ jobs:
         mode: [rules, model, hybrid]
         fault: [bad-deploy, slow-query, db-leak, oom, crash-loop, redis-down, dependency-timeout, cpu-throttle]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: helm/kind-action@v1.12.0
         with:
           cluster_name: oncall
@@ -65,7 +65,7 @@ jobs:
       OLLAMA_URL: http://127.0.0.1:11434
       OLLAMA_MODEL: qwen2.5:0.5b
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.12.11
       - run: docker exec ollama ollama pull "$OLLAMA_MODEL"
       - run: python3 -m triage.evaluate --require-model
