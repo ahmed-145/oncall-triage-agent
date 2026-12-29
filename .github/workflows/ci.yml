@@ -20,7 +20,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: make check
       - name: Upload test coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: coverage.xml
@@ -47,7 +47,7 @@ jobs:
       - run: make eval EVAL_ARGS='--fault oom --timeout 90 --require-top1 --record reports/captures'
       - name: Replay captured OOM evidence
         run: python3 -m triage.evaluate --mode rules --fixtures reports/captures/oom.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: oom-evidence
           path: reports/captures/oom.json
